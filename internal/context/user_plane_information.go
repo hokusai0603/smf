@@ -229,7 +229,57 @@ func NewUserPlaneInformation(upTopology *factory.UserPlaneInformation) *UserPlan
 		DefaultUserPlanePathToUPF: make(map[string]map[string][]*UPNode),
 	}
 
+	// Log topology for visibility during runtime
+	userplaneInformation.DumpTopology()
+
 	return userplaneInformation
+}
+
+// DumpTopology prints the current UP topology: nodes, types, node IDs, links and UPF SNSSAI/DNN mappings
+func (upi *UserPlaneInformation) DumpTopology() {
+	logger.InitLog.Infof("=== User Plane Topology ===")
+
+	// Nodes and UPF details
+	for name, node := range upi.UPNodes {
+		nodeID := ""
+		if node != nil {
+			if nid := node.NodeID.ResolveNodeIdToIp(); nid != nil {
+				nodeID = nid.String()
+			}
+		}
+		logger.InitLog.Infof("Node: %s, Type: %s, NodeID: %s", name, node.Type, nodeID)
+
+		if node != nil && node.UPF != nil && node.UPF.SNssaiInfos != nil {
+			for _, s := range node.UPF.SNssaiInfos {
+				logger.InitLog.Infof("  UPF %s SNSSAI -> sst: %d sd: %s", name, s.SNssai.Sst, s.SNssai.Sd)
+				for _, d := range s.DnnList {
+					logger.InitLog.Infof("    DNN: %s, DNAIs: %v", d.Dnn, d.DnaiList)
+				}
+			}
+		}
+	}
+
+	// Links (print each link once)
+	seen := make(map[string]bool)
+	for name, node := range upi.UPNodes {
+		if node == nil {
+			continue
+		}
+		for _, l := range node.Links {
+			if l == nil {
+				continue
+			}
+			other := l.Name
+			key := name + "-" + other
+			rev := other + "-" + name
+			if !seen[key] && !seen[rev] {
+				logger.InitLog.Infof("Link: %s <=> %s", name, other)
+				seen[key] = true
+			}
+		}
+	}
+
+	logger.InitLog.Infof("=== End Topology ===")
 }
 
 func (upi *UserPlaneInformation) UpNodesToConfiguration() map[string]*factory.UPNode {
@@ -478,6 +528,9 @@ func (upi *UserPlaneInformation) UpNodesFromConfiguration(upTopology *factory.Us
 	if isOverlap(allUEIPPools) {
 		logger.InitLog.Fatalf("overlap cidr value between UPFs")
 	}
+
+	// After updating nodes from configuration, log the updated topology
+	upi.DumpTopology()
 }
 
 func (upi *UserPlaneInformation) LinksFromConfiguration(upTopology *factory.UserPlaneInformation) {

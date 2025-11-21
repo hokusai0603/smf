@@ -807,7 +807,7 @@ func (upi *UserPlaneInformation) selectMatchUPF(selection *UPFSelectionParams) [
 			currentSnssai := snssaiInfo.SNssai
 			targetSnssai := selection.SNssai
 
-			// Print every SNSSAI encountered during traversal for debugging
+			// Print every SNSSAI encountered during traversal for debugging temporaryly
 			logger.CtxLog.Tracef("selectMatchUPF traversing UPF %s SNSSAI[sst: %d sd: %s]",
 				upNode.Name, currentSnssai.Sst, currentSnssai.Sd)
 

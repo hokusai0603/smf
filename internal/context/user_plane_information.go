@@ -754,6 +754,10 @@ func (upi *UserPlaneInformation) selectMatchUPF(selection *UPFSelectionParams) [
 			currentSnssai := snssaiInfo.SNssai
 			targetSnssai := selection.SNssai
 
+			// Print every SNSSAI encountered during traversal for debugging
+			logger.CtxLog.Tracef("selectMatchUPF traversing UPF %s SNSSAI[sst: %d sd: %s]",
+				upNode.Name, currentSnssai.Sst, currentSnssai.Sd)
+
 			if currentSnssai.Equal(targetSnssai) {
 				for _, dnnInfo := range snssaiInfo.DnnList {
 					if dnnInfo.Dnn == selection.Dnn && dnnInfo.ContainsDNAI(selection.Dnai) {
